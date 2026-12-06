@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meetyard</title>
+<style>
+:root{--bg:#e9ede6;--card:#f8faf5;--ink:#111613;--mut:#56625b;--acc:#1f5d50;--onacc:#fff;--line:#c9d1c6}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1412;--card:#17201c;--ink:#eef2ea;--mut:#9aa89f;--acc:#e8b43a;--onacc:#141007;--line:#27332d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif;margin:.3em 0;line-height:1.2}
+a{color:var(--acc)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:8px 14px}
+header svg{color:var(--ink)}
+header b{font:700 21px Palatino,Georgia,serif;flex:1}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav a{flex:1;text-align:center;padding:13px 0;color:var(--mut);text-decoration:none;font-size:15px}
+nav a.on{color:var(--acc);font-weight:700;box-shadow:inset 0 3px var(--acc)}
+main{max-width:620px;margin:0 auto;padding:14px 14px 110px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin:0 0 14px}
+.post{padding:14px 0 6px;border-bottom:1px solid var(--line)}
+.post p{margin:.4em 0;white-space:pre-wrap;overflow-wrap:anywhere}
+input,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;margin:4px 0 8px}
+button{font:inherit;background:var(--acc);color:var(--onacc);border:0;border-radius:99px;padding:9px 18px;cursor:pointer}
+button.g{background:none;color:var(--mut);padding:6px 10px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.m{color:var(--mut);font-size:14px}.err{color:#c0392b}
+.hero{text-align:center;padding:10px 0 18px}
+.hero svg{color:var(--ink)}
+.hero .sp{transform-box:fill-box;transform-origin:center;animation:grow 1.1s ease-out both}
+@keyframes grow{from{transform:scale(.2);opacity:0}}
+@media(prefers-reduced-motion:reduce){.hero .sp{animation:none}}
+footer{text-align:center;font-size:14px;padding:12px 0}footer a{margin:0 7px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><span id="lg"></span><b>Meetyard</b><button class="g" id="out" hidden>Log out</button></header>
+<main id="app"></main>
+<nav id="nav" hidden><a href="#/feed">Home</a><a href="#/groups">Groups</a><a href="#/me">Profile</a></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const db=supabase.createClient('https://zhkimhzbcypjhnrjipkb.supabase.co','sb_publishable__WzM2CH1_5q_gA1KJyOMsQ_yLEOU2wC');
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const sun=n=>`<svg width="${n}" height="${n}" viewBox="-60 -60 120 120" aria-label="Meetyard sun logo"><path d="M-40 4A40 40 0 0 0 40 4" fill="none" stroke="currentColor" stroke-width="5" opacity=".55"/><circle r="16" fill="none" stroke="currentColor" stroke-width="7"/><g class="sp" fill="currentColor">${[...Array(12)].map((_,i)=>`<polygon points="-2.5,-22 0,-56 2.5,-22" transform="rotate(${i*30})"/>`).join('')}</g></svg>`;
+const foot=()=>`<footer><a href="#/terms">Terms</a><a href="#/privacy">Privacy</a><a href="#/guidelines">Guidelines</a><a href="#/grievance">Grievance and reports</a></footer>`;
+
+const legal={
+terms:`<h2>Terms of Service</h2><p class="m">Last updated: [DATE]</p>
+<p>Meetyard is a community platform run by [YOUR NAME OR ORGANISATION], India. By creating an account you agree to these Terms.</p>
+<p><b>Your account.</b> Give accurate details, keep your password safe, and be at least 18 years old.</p>
+<p><b>Your content.</b> You own what you post. You allow Meetyard to store and show it to other members so the platform can work. You are responsible for what you post.</p>
+<p><b>Rules.</b> Follow our Community Guidelines and the law. Do not post unlawful content.</p>
+<p><b>Removal.</b> We may remove content or suspend accounts that break these Terms, our Guidelines or the law, and we may act on valid legal orders.</p>
+<p><b>No guarantee.</b> We work hard to keep Meetyard available, but we cannot promise it will always be error free or online.</p>
+<p><b>Complaints.</b> Contact our Grievance Officer through the Grievance page.</p>
+<p><b>Changes.</b> We may update these Terms and will post the new date here.</p>`,
+privacy:`<h2>Privacy Policy</h2><p class="m">Last updated: [DATE]</p>
+<p><b>What we collect.</b> Your email, username, display name, the profile details you add, and what you post, like, comment, or report.</p>
+<p><b>Why.</b> To run your account, show your posts to other members, keep the community safe, and answer complaints.</p>
+<p><b>Where it is kept.</b> In a secure cloud database run by our provider, Supabase. Passwords are stored in scrambled form and we cannot read them.</p>
+<p><b>Sharing.</b> We do not sell your data. Your profile and posts are visible to other members. We share data only when the law requires it.</p>
+<p><b>Your choices.</b> You can edit your profile, delete your posts, and ask us to delete your account and data. Write to our Grievance Officer. We handle personal data in line with applicable Indian law, including the Digital Personal Data Protection Act, 2023.</p>
+<p><b>Children.</b> Meetyard is for people aged 18 and over.</p>`,
+guidelines:`<h2>Community Guidelines</h2>
+<p>Meetyard exists to connect and uplift indigenous communities. Keep it that way.</p>
+<p><b>Respect people.</b> No hate, harassment, threats or bullying.</p>
+<p><b>Respect culture.</b> Do not share sacred, ceremonial or restricted knowledge, images or recordings without the permission of the community they belong to.</p>
+<p><b>Keep it lawful.</b> No content that is obscene, defamatory, invades someone's privacy, infringes copyright, impersonates another person, promotes violence, threatens the unity, security or public order of India, or is otherwise unlawful.</p>
+<p><b>Protect children.</b> Any sexual content involving minors is banned and will be reported to the authorities.</p>
+<p><b>Be honest.</b> No scams, spam, or false information that could cause harm.</p>
+<p><b>Report problems.</b> Use the Report button under any post. Repeated or serious breaches lead to removal from Meetyard.</p>`
+};
+
+let me=null,P={};
+async function route(){
+ const [p,id]=(location.hash.slice(2)||'feed').split('/');
+ const {data:{session}}=await db.auth.getSession();me=session?session.user:null;
+ $('#out').hidden=$('#nav').hidden=!me;
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash==='#/'+p));
+ window.scrollTo(0,0);
+ if(legal[p]){app.innerHTML=`<div class="card">${legal[p]}</div>`+foot();return}
+ if(p==='grievance')return grievanceView();
+ if(!me)return authView('in');
+ if(p==='groups')return groupsView();
+ if(p==='group')return groupView(id);
+ if(p==='me')return profileView();
+ feedView();
+}
+
+function authView(m){
+ const up=m==='up';
+ app.innerHTML=`<div class="hero">${sun(150)}<h1>Meetyard</h1><p class="m">Our stories, our languages, our people. One shared space.</p></div>
+<div class="card"><h3>${up?'Create your account':'Log in'}</h3>
+${up?`<input id="un" placeholder="Username (letters, numbers, _)" autocapitalize="none"><input id="dn" placeholder="Display name">`:''}
+<input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Password (6 or more characters)">
+${up?`<label class="m"><input id="ok" type="checkbox" style="width:auto;margin-right:8px">I agree to the <a href="#/terms" target="_blank">Terms of Service</a> and <a href="#/privacy" target="_blank">Privacy Policy</a></label><br><br>`:''}
+<button id="go">${up?'Create account':'Log in'}</button> <button class="g" data-a="sw" data-m="${up?'in':'up'}">${up?'I have an account':'New here? Sign up'}</button>
+<p id="msg" class="err"></p></div>`+foot();
+ $('#go').onclick=async()=>{
+  const em=$('#em').value.trim(),pw=$('#pw').value,msg=$('#msg');let r;
+  if(up){
+   if(!$('#ok').checked){msg.textContent='Tick the box to agree to the Terms and Privacy Policy.';return}
+   const un=$('#un').value.trim().toLowerCase();
+   if(!/^[a-z0-9_]{3,20}$/.test(un)){msg.textContent='Username must be 3 to 20 letters, numbers or _.';return}
+   r=await db.auth.signUp({email:em,password:pw,options:{data:{username:un,display_name:$('#dn').value.trim(),accepted_terms:true}}});
+  }else r=await db.auth.signInWithPassword({email:em,password:pw});
+  if(r.error){msg.textContent=r.error.message;return}
+  if(up&&!r.data.session){msg.className='m';msg.textContent='Check your email to confirm your account, then log in.';return}
+  location.hash='#/feed';route();
+ };
+}
+
+function postHTML(p){
+ const pr=p.profiles||{},liked=p.likes.some(l=>l.user_id===me.id),n=p.comments&&p.comments[0]?p.comments[0].count:0;
+ return `<div class="post"><b>${esc(pr.display_name||pr.username)}</b> <span class="m">@${esc(pr.username)}, ${new Date(p.created_at).toLocaleDateString()}</span><p>${esc(p.content)}</p>
+<button class="g" data-a="like" data-id="${p.id}">${liked?'Liked':'Like'} (${p.likes.length})</button><button class="g" data-a="cm" data-id="${p.id}">Comments (${n})</button><button class="g" data-a="rp" data-id="${p.id}">Report</button>${p.author_id===me.id?`<button class="g" data-a="del" data-id="${p.id}">Delete</button>`:''}<div class="cms"></div></div>`;
+}
+
+async function feedView(gid,title){
+ let q=db.from('posts').select('id,content,created_at,author_id,profiles(username,display_name),likes(user_id),comments(count)').order('created_at',{ascending:false}).limit(50);
+ q=gid?q.eq('group_id',gid):q.is('group_id',null);
+ const {data,error}=await q;
+ P={};(data||[]).forEach(p=>P[p.id]=p);
+ app.innerHTML=(title?`<h2>${esc(title)}</h2><p><a href="#/groups">Back to groups</a></p>`:'')+`<div class="card"><textarea id="tx" rows="3" maxlength="1000" placeholder="${gid?'Write to this group':'What is on your mind?'}"></textarea><button id="pb">Post</button></div><div>${error?`<p class="err">${esc(error.message)}</p>`:(data||[]).map(postHTML).join('')||'<p class="m">No posts yet. Share the first one.</p>'}</div>`+foot();
+ $('#pb').onclick=async()=>{const c=$('#tx').value.trim();if(!c)return;const r=await db.from('posts').insert({author_id:me.id,group_id:gid||null,content:c});if(r.error)alert(r.error.message);else feedView(gid,title)};
+}
+
+async function loadComments(id,box){
+ const {data}=await db.from('comments').select('content,profiles(username)').eq('post_id',id).order('created_at');
+ box.innerHTML=(data||[]).map(c=>`<p class="m"><b>@${esc(c.profiles&&c.profiles.username)}</b> ${esc(c.content)}</p>`).join('')+`<input placeholder="Write a comment" maxlength="500"><button class="g" data-a="send" data-id="${id}">Send comment</button>`;
+ box.dataset.open=1;
+}
+
+async function groupsView(){
+ const [g,m]=await Promise.all([db.from('groups').select('id,name,description,max_members').order('created_at',{ascending:false}),db.from('group_members').select('group_id,user_id')]);
+ const gs=g.data||[],ms=m.data||[];
+ app.innerHTML=`<div class="card"><h3>Start a group</h3><input id="gn" placeholder="Group name" maxlength="60"><input id="gd" placeholder="What is it about?" maxlength="200"><label class="m">Most members allowed (2 to 10000)</label><input id="gm" type="number" value="100" min="2" max="10000"><button id="gc">Create group</button></div>`
+ +gs.map(x=>{const n=ms.filter(k=>k.group_id===x.id).length,mine=ms.some(k=>k.group_id===x.id&&k.user_id===me.id);
+  return `<div class="card"><h3>${esc(x.name)}</h3><p class="m">${esc(x.description)}</p><p class="m">${n} of ${x.max_members} members</p>${mine?`<button data-a="open" data-id="${x.id}">Open</button> <button class="g" data-a="leave" data-id="${x.id}">Leave</button>`:n>=x.max_members?'<span class="m">This group is full</span>':`<button data-a="join" data-id="${x.id}">Join</button>`}</div>`}).join('')+foot();
+ $('#gc').onclick=async()=>{
+  const name=$('#gn').value.trim(),max=parseInt($('#gm').value,10);
+  if(!name)return alert('Give your group a name.');
+  if(!(max>=2&&max<=10000))return alert('Choose a member limit between 2 and 10000.');
+  const r=await db.from('groups').insert({name,description:$('#gd').value.trim(),created_by:me.id,max_members:max});
+  if(r.error)alert(r.error.message);else groupsView();
+ };
+}
+
+async function groupView(id){
+ const {data}=await db.from('groups').select('name').eq('id',id).single();
+ feedView(id,data?data.name:'Group');
+}
+
+async function profileView(){
+ const {data:p}=await db.from('profiles').select('*').eq('id',me.id).single();
+ app.innerHTML=`<div class="card"><h3>@${esc(p.username)}</h3><input id="f1" value="${esc(p.display_name)}" placeholder="Display name"><textarea id="f2" rows="3" placeholder="About you">${esc(p.bio)}</textarea><input id="f3" value="${esc(p.community)}" placeholder="Your nation or community"><input id="f4" value="${esc(p.language)}" placeholder="Languages you speak"><button id="sv">Save profile</button></div>`+foot();
+ $('#sv').onclick=async()=>{const r=await db.from('profiles').update({display_name:$('#f1').value,bio:$('#f2').value,community:$('#f3').value,language:$('#f4').value}).eq('id',me.id);alert(r.error?r.error.message:'Profile saved.')};
+}
+
+function grievanceView(){
+ app.innerHTML=`<div class="card"><h2>Grievance Officer</h2><p>Name: [YOUR NAME]<br>Email: [YOUR EMAIL]<br>Address: [YOUR ADDRESS], India</p><p class="m">We acknowledge every complaint within 24 hours and aim to resolve it within 15 days. To report a post, use the Report button under it.</p></div>
+<div class="card"><h3>Send a complaint</h3><input id="gn" placeholder="Your name"><input id="ge" type="email" placeholder="Your email"><textarea id="gt" rows="5" placeholder="Describe the problem and link or quote the content"></textarea><button id="gs">Send complaint</button><p id="msg" class="m"></p></div>`+foot();
+ $('#gs').onclick=async()=>{
+  const name=$('#gn').value.trim(),email=$('#ge').value.trim(),details=$('#gt').value.trim(),msg=$('#msg');
+  if(!name||!email||!details){msg.textContent='Fill in your name, email and the problem.';return}
+  const r=await db.from('grievances').insert({name,email,details});
+  msg.textContent=r.error?r.error.message:'Received. We will reply by email within 24 hours.';
+ };
+}
+
+app.onclick=async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const a=b.dataset.a,id=b.dataset.id,card=b.closest('.post');
+ if(a==='sw')return authView(b.dataset.m);
+ if(a==='open')location.hash='#/group/'+id;
+ if(a==='like'){
+  const p=P[id],i=p.likes.findIndex(l=>l.user_id===me.id);
+  if(i<0){await db.from('likes').insert({post_id:id,user_id:me.id});p.likes.push({user_id:me.id})}
+  else{await db.from('likes').delete().match({post_id:id,user_id:me.id});p.likes.splice(i,1)}
+  card.outerHTML=postHTML(p);
+ }
+ if(a==='cm'){const box=card.querySelector('.cms');if(box.dataset.open){box.innerHTML='';delete box.dataset.open}else await loadComments(id,box)}
+ if(a==='send'){
+  const box=card.querySelector('.cms'),t=box.querySelector('input').value.trim();if(!t)return;
+  const r=await db.from('comments').insert({post_id:id,author_id:me.id,content:t});
+  if(r.error)alert(r.error.message);else await loadComments(id,box);
+ }
+ if(a==='rp'){const why=prompt('Why are you reporting this post?');if(why){const r=await db.from('reports').insert({reporter_id:me.id,post_id:id,reason:why});alert(r.error?r.error.message:'Thank you. Our team will review this report.')}}
+ if(a==='del'&&confirm('Delete this post?')){await db.from('posts').delete().eq('id',id);card.remove()}
+ if(a==='join'){const r=await db.from('group_members').insert({group_id:id,user_id:me.id});if(r.error)alert(r.error.message.includes('full')?'This group is full.':r.error.message);groupsView()}
+ if(a==='leave'){await db.from('group_members').delete().match({group_id:id,user_id:me.id});groupsView()}
+};
+$('#out').onclick=async()=>{await db.auth.signOut();location.hash='#/feed';route()};
+addEventListener('hashchange',route);
+$('#lg').innerHTML=sun(34);
+route();
+</script>
+</body>
+</html>
